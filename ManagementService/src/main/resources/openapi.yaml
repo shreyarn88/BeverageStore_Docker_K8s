@@ -1,0 +1,471 @@
+openapi: "3.0.3"
+# general information
+info:
+  title: Beverage Store Service
+  version: "1.0"
+  description: | # | for multi line description
+    Summer is coming and we are all looking forward to having a barbecue with friends.
+    For a nice barbecue, we also need some refreshing drinks. Therefore, we want to start a
+    new business where we sell beverages and deliver them to people.
+  contact:
+    name: Group 12
+    url: https://gitlab.rz.uni-bamberg.de/dsg/soa/group12
+servers:
+  - url: http://localhost:8090
+    description: Development Server
+components:
+  # data elements (JSON Schema)
+  schemas:
+    bottleDTO:
+      type: object
+      required:
+        - name
+        - price
+        - inStock
+      properties:
+        id:
+          type: number
+        volume:
+          type: number
+        isAlcoholic:
+          type: boolean
+        volumePercent:
+          type: number
+        price:
+          type: number
+        supplier:
+          type: string
+        inStock:
+          type: integer
+        href:
+          type: string
+      xml:
+        name: bottle
+    bottlePostDTO:
+      type: object
+      required:
+        - name
+        - price
+        - inStock
+      properties:
+        name:
+          type: string
+        volume:
+          type: number
+        isAlcoholic:
+          type: boolean
+        volumePercent:
+          type: number
+        price:
+          type: number
+        supplier:
+          type: string
+        inStock:
+          type: integer
+      xml:
+        name: bottle
+    createDTO:
+      type: object
+      required:
+        - noOfBottles
+        - price
+        - inStock
+      properties:
+        id:
+          type: number
+        noOfBottles:
+          type: integer
+        price:
+          type: number
+        inStock:
+          type: integer
+        href:
+          type: string
+    cratePostDTO:
+      type: object
+      required:
+        - noOfBottles
+        - price
+        - inStock
+      properties:
+        bottle:
+          $ref: "#/components/schemas/bottlePostDTO"
+        noOfBottles:
+          type: integer
+        price:
+          type: number
+        inStock:
+          type: integer
+    orderItemShortDTO:
+      type: object
+      required:
+        - id
+        - name
+        - price
+        - quantity
+        - number
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        price:
+          type: number
+        quantity:
+          type: integer
+        number:
+          type: integer
+        href:
+          type: string
+    beverageType:
+      type: string
+      enum: [ BOTTLE, CRATE ]
+    orderStatus:
+      type: string
+      enum: [SUBMITTED, PROCESSED, CANCELLED]
+    orderItemPostDTO:
+      type: object
+      required:
+        - id
+        - quantity
+        - number
+        - beverageType
+      properties:
+        id:
+          type: number
+        quantity:
+          type: integer
+        number:
+          type: integer
+        beverageType:
+          $ref: "#/components/schemas/beverageType"
+    orderStatusPostDTO:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          $ref: "#/components/schemas/orderStatus"
+    orderDTO:
+      type: object
+      required:
+        - orderId
+        - price
+        - status
+        - numberOfProducts
+      properties:
+        orderId:
+          type: number
+        price:
+          type: number
+        status:
+          $ref: "#/components/schemas/orderStatus"
+        numberOfProducts:
+          type: integer
+        href:
+          type: string
+    orderPostDTO:
+      type: object
+      required:
+        - status
+        - orderItems
+      properties:
+        status:
+          $ref: "#/components/schemas/orderStatus"
+        orderItems:
+          type: array
+          items:
+            $ref: "#/components/schemas/orderItemPostDTO"
+    orderDetailsDTO:
+      type: object
+      required:
+        - orderId
+        - price
+        - status
+      properties:
+        orderId:
+          type: number
+        price:
+          type: number
+        status:
+          $ref: "#/components/schemas/orderStatus"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/orderItemShortDTO"
+    errorMessage:
+      type: object
+      required:
+        - errorType
+      properties:
+        errorType:
+          description: error category, should be extended
+          enum:
+            - INVALID_PARAMETER
+        message:
+          type: string
+          description: A detailed error description
+    pagination:
+      type: object
+      properties:
+        page:
+          type: number
+        noOfPages:
+          type: number
+        first:
+          type: string
+        previous:
+          type: string
+        next:
+          type: string
+        last:
+          type: string
+    paginatedBottles:
+      type: object
+      properties:
+        pagination:
+          $ref: "#/components/schemas/pagination"
+        bottles:
+          type: array
+          items:
+            $ref: "#/components/schemas/bottleDTO"
+        href:
+          type: string
+    paginatedCrates:
+      type: object
+      properties:
+        pagination:
+          $ref: "#/components/schemas/pagination"
+        crats:
+          type: array
+          items:
+            $ref: "#/components/schemas/createDTO"
+        href:
+          type: string
+    paginatedOrders:
+      type: object
+      properties:
+        pagination:
+          $ref: "#/components/schemas/pagination"
+        orders:
+          type: array
+          items:
+            $ref: "#/components/schemas/orderDTO"
+        href:
+          type: string
+# resources (one of the REST principles)
+paths:
+  /bottles:
+    description: A catalog of all bottles
+    # Operations/methods via standard HTTP verbs
+    get:
+      summary: Get bottles on a specific page
+      # request parameters
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: number
+            default: 1
+        - name: pageLimit
+          in: query
+          schema:
+            type: number
+            default: 10
+      # possible responses and their parameters
+      responses:
+        "200":
+          description: Bottles on the page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/paginatedBottles"
+        "400":
+          description: A bad request initiated by the user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/errorMessage"
+      tags:
+        - Bottle Endpoints
+    post:
+      summary: Creates a bottle
+      description: |
+        Creates a bottle
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/bottlePostDTO"
+      responses:
+        201:
+          description: Created bottle successfully
+        400:
+          description: Message body was empty
+          content:
+            application/*:
+              schema:
+                $ref: "#/components/schemas/errorMessage"
+      tags:
+        - Bottle Endpoints
+  /bottles/{bottleId}:
+    parameters:
+      - name: bottleId
+        required: true
+        in: path
+        schema:
+          type: number
+    get:
+      summary: Get a specific bottle
+      responses:
+        200:
+          description: Bottle identified by the id
+          content:
+            application/*:
+              schema:
+                $ref: "#/components/schemas/bottleDTO"
+        404:
+          description: Bottle not found
+      tags:
+        - Bottle Endpoints
+    put:
+      summary: Update specific bottle
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/bottlePostDTO"
+      responses:
+        200:
+          description: Updating a bottle
+          content:
+            application/*:
+              # response schema
+              schema:
+                $ref: "#/components/schemas/bottleDTO"
+        400:
+          description: Message body was empty
+          content:
+            application/*:
+              schema:
+                $ref: "#/components/schemas/errorMessage"
+        404:
+          description: Not found
+      tags:
+        - Bottle Endpoints
+    delete:
+      summary: Delete bottle
+      responses:
+        200:
+          description: Bottle deleted
+        404:
+          description: Bottle not found
+      tags:
+        - Bottle Endpoints
+  /crates:
+    description: A catalog of all crates
+    # Operations/methods via standard HTTP verbs
+    get:
+      summary: Get crates on a specific page
+      # request parameters
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: number
+            default: 1
+        - name: pageLimit
+          in: query
+          schema:
+            type: number
+            default: 10
+      # possible responses and their parameters
+      responses:
+        "200":
+          description: Crates on the page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/paginatedCrates"
+        "400":
+          description: A bad request initiated by the user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/errorMessage"
+      tags:
+        - Crate Endpoints
+    post:
+      summary: Creates a crate
+      description: |
+        Creates a crate
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/cratePostDTO"
+      responses:
+        201:
+          description: Created crate successfully
+        400:
+          description: Message body was empty
+          content:
+            application/*:
+              schema:
+                $ref: "#/components/schemas/errorMessage"
+      tags:
+        - Crate Endpoints
+  /crates/{crateId}:
+    parameters:
+      - name: crateId
+        required: true
+        in: path
+        schema:
+          type: number
+    get:
+      summary: Get a specific crate
+      responses:
+        200:
+          description: Crate identified by the id
+          content:
+            application/*:
+              schema:
+                $ref: "#/components/schemas/createDTO"
+        404:
+          description: Crate not found
+      tags:
+        - Crate Endpoints
+    put:
+      summary: Update specific crate
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/cratePostDTO"
+      responses:
+        200:
+          description: Updating a bottle
+          content:
+            application/*:
+              # response schema
+              schema:
+                $ref: "#/components/schemas/createDTO"
+        400:
+          description: Message body was empty
+          content:
+            application/*:
+              schema:
+                $ref: "#/components/schemas/errorMessage"
+        404:
+          description: Not found
+      tags:
+        - Crate Endpoints
+    delete:
+      summary: Delete crate
+      responses:
+        200:
+          description: Crate deleted
+        404:
+          description: Crate not found
+      tags:
+        - Crate Endpoints

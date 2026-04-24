@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="CompilerConfiguration">
+    <bytecodeTargetLevel target="11">
+      <module name="Assignment_2.DB-Hanlder" target="11" />
+      <module name="Assignment_2.DB-Hanlder.main" target="11" />
+      <module name="Assignment_2.DB-Hanlder.test" target="11" />
+      <module name="Assignment_2.Shared" target="11" />
+      <module name="Assignment_2.Shared.main" target="11" />
+      <module name="Assignment_2.Shared.test" target="11" />
+      <module name="untitled" target="11" />
+    </bytecodeTargetLevel>
+  </component>
+</project>

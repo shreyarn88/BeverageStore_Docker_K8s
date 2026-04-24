@@ -1,0 +1,194 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: serverconfig
+data:
+  db_url: http://db:9999/v1
+  db_server: http://localhost:9999/v1
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: db
+spec:
+  ports:
+    - name: "9999"
+      port: 9999
+      targetPort: 9999
+  selector:
+    app: db
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: db
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: db
+  template:
+    metadata:
+      labels:
+        app: db
+    spec:
+      containers:
+        - env:
+            - name: SERVER_URI
+              valueFrom:
+                configMapKeyRef:
+                  name: serverconfig
+                  key: db_server
+          image: localhost:5000/assignment_2-db
+          name: db
+          ports:
+            - containerPort: 9999
+          volumeMounts:
+            - name: mysql-persistent-storage
+              mountPath: /var/lib/mysql
+      restartPolicy: Always
+      serviceAccountName: ""
+      volumes:
+        - name: mysql-persistent-storage
+          persistentVolumeClaim:
+            claimName: beverage-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: beverage
+spec:
+  ports:
+    - name: "8080"
+      port: 8080
+      targetPort: 8080
+  type: LoadBalancer
+  selector:
+    app: beverage
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: beverage
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: beverage
+  template:
+    metadata:
+      labels:
+        app: beverage
+    spec:
+      containers:
+        - env:
+            - name: DB_HANDLER_URI
+              valueFrom:
+                configMapKeyRef:
+                  name: serverconfig
+                  key: db_url
+            - name: SERVER_URI
+              value: http://localhost:8080/
+          image: localhost:5000/assignment_2-beverage
+          name: beverage
+          ports:
+            - containerPort: 8080
+          volumeMounts:
+            - name: app-persistent-storage
+              mountPath: /var/lib/app
+      restartPolicy: Always
+      serviceAccountName: ""
+      volumes:
+        - name: app-persistent-storage
+          persistentVolumeClaim:
+            claimName: beverage-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: management
+spec:
+  ports:
+    - name: "8090"
+      port: 8090
+      targetPort: 8090
+  type: LoadBalancer
+  selector:
+    app: management
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: management
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: management
+  template:
+    metadata:
+      labels:
+        app: management
+    spec:
+      containers:
+        - env:
+            - name: DB_HANDLER_URI
+              valueFrom:
+                configMapKeyRef:
+                  name: serverconfig
+                  key: db_url
+            - name: SERVER_URI
+              value: http://localhost:8090/
+          image: localhost:5000/assignment_2-management
+          name: management
+          ports:
+            - containerPort: 8090
+          volumeMounts:
+            - name: app-persistent-storage
+              mountPath: /var/lib/app
+      restartPolicy: Always
+      serviceAccountName: ""
+      volumes:
+        - name: app-persistent-storage
+          persistentVolumeClaim:
+            claimName: beverage-pvc
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: beverage-net
+spec:
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              beverage-net: "true"
+  podSelector:
+    matchLabels:
+      beverage-net: "true"
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: beverage-pv
+spec:
+  storageClassName: local-storage-class
+  capacity:
+    storage: 5Gi
+  accessModes:
+    - ReadWriteOnce
+  hostPath:
+    path: "/mnt/data"
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: beverage-pvc
+spec:
+  storageClassName: local-storage-class
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 3Gi
+---

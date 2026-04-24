@@ -1,0 +1,67 @@
+plugins {
+    id 'idea'
+    id 'eclipse'
+    id 'java'
+    id 'application'
+    id 'com.github.johnrengelman.shadow' version '8.1.1'
+}
+
+sourceCompatibility = "11"
+targetCompatibility = "11"
+
+repositories {
+    mavenCentral()
+    jcenter()
+}
+configurations{
+    implementation.canBeResolved = true
+}
+
+jar {
+    manifest {
+        attributes(
+                'Main-Class': 'de.uniba.dsg.jaxrs.JaxRsServer'
+        )
+    }
+}
+
+shadowJar {
+    mergeServiceFiles()
+    exclude 'META-INF/*.RSA'
+    exclude 'META-INF/*.SF'
+    exclude 'META-INF/*.DSA'
+}
+
+jar.dependsOn shadowJar
+
+def props = new Properties()
+file("src/main/resources/config.properties").withInputStream { props.load(it) }
+
+dependencies {
+    def jerseyVersion = '3.1.0-M2'
+    def swaggeruiversion='3.25.4'
+
+    implementation group: 'org.glassfish.jersey.media', name: 'jersey-media-moxy', version: "${jerseyVersion}"
+    implementation group: 'org.glassfish.jersey.core', name: 'jersey-server', version: "${jerseyVersion}"
+    implementation group: 'org.glassfish.jersey.core', name: 'jersey-client', version: "${jerseyVersion}"
+
+    implementation group: 'org.glassfish.jersey.containers', name: 'jersey-container-servlet', version: "${jerseyVersion}"
+    implementation group: 'org.glassfish.jersey.containers', name: 'jersey-container-jdk-http', version: "${jerseyVersion}"
+
+    implementation group: 'org.glassfish.jersey.media', name: 'jersey-media-jaxb', version: "${jerseyVersion}"
+
+    // needed since version 2.26 and newer are not backward compatible
+    // https://stackoverflow.com/questions/44088493/jersey-stopped-working-with-injectionmanagerfactory-not-found
+    implementation group: 'org.glassfish.jersey.inject', name: 'jersey-hk2', version: "${jerseyVersion}"
+
+    implementation 'org.glassfish.jaxb:jaxb-runtime:3.0.2'
+
+    implementation group: 'org.webjars', name: 'swagger-ui', version: "${swaggeruiversion}"
+
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.0.1'
+}
+run {
+    standardInput = System.in
+}
+
+mainClassName = "de.uniba.dsg.jaxrs.JaxRsServer"

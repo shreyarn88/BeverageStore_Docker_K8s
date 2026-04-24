@@ -1,0 +1,61 @@
+plugins {
+    id 'idea'
+    id 'eclipse'
+    id 'java'
+    id 'application'
+    id 'com.github.johnrengelman.shadow' version '8.1.1'
+}
+
+group 'de.uniba.dsg'
+
+sourceCompatibility = '11'
+targetCompatibility = '11'
+
+repositories {
+    mavenCentral()
+}
+
+def props = new Properties()
+file("src/main/resources/config.properties").withInputStream { props.load(it) }
+
+dependencies {
+    implementation 'com.github.lbovolini:ObjectMapper:0.2.3'
+    implementation 'com.github.lbovolini:ObjectMapper:0.2.3'
+    implementation 'com.github.lbovolini:ObjectMapper:0.2.3'
+    implementation 'com.github.lbovolini:ObjectMapper:0.2.3'
+    implementation 'com.konghq:unirest-objectmapper-jackson:4.0.0-RC7'
+    implementation 'com.konghq:unirest-objectmapper-jackson:4.0.0-RC7'
+    def jerseyVersion = '3.1.1'
+    def swaggeruiversion = '3.25.4'
+    implementation 'javax.xml.bind:jaxb-api:2.3.1'
+
+    implementation group: 'org.glassfish.jersey.core', name: 'jersey-server', version: "${jerseyVersion}"
+    implementation group: 'org.glassfish.jersey.core', name: 'jersey-client', version: "${jerseyVersion}"
+
+    implementation group: 'org.glassfish.jersey.containers', name: 'jersey-container-servlet', version: "${jerseyVersion}"
+    implementation group: 'org.glassfish.jersey.containers', name: 'jersey-container-jdk-http', version: "${jerseyVersion}"
+
+    implementation group: 'org.glassfish.jersey.media', name: 'jersey-media-jaxb', version: "${jerseyVersion}"
+    implementation group: 'org.glassfish.jersey.media', name: 'jersey-media-moxy', version: "${jerseyVersion}"
+
+    // needed since version 2.26 and newer are not backward compatible
+    // https://stackoverflow.com/questions/44088493/jersey-stopped-working-with-injectionmanagerfactory-not-found
+    implementation group: 'org.glassfish.jersey.inject', name: 'jersey-hk2', version: "${jerseyVersion}"
+
+    implementation 'org.glassfish.jaxb:jaxb-runtime:4.0.2'
+
+    implementation group: 'org.webjars', name: 'swagger-ui', version: "${swaggeruiversion}"
+//
+    // https://mvnrepository.com/artifact/io.springfox/springfox-swagger2
+    implementation 'io.springfox:springfox-swagger2:2.9.2'
+//
+    // https://mvnrepository.com/artifact/io.springfox/springfox-swagger-ui
+    implementation 'io.springfox:springfox-swagger-ui:2.0.2'
+
+}
+
+run {
+    standardInput = System.in
+}
+
+mainClassName = "de.uniba.dsg.jaxrs.JaxRsServer"

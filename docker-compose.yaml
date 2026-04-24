@@ -1,0 +1,45 @@
+version: '3'
+
+services:
+  beverage:
+    build:
+      context: BeverageService
+    environment:
+      - SERVER_URI=http://localhost:8080/
+      - DB_HANDLER_URI=http://db:9999/v1
+    networks:
+      - beverage-net
+    depends_on:
+      - db
+    ports:
+      - "8080:8080"
+
+  management:
+    build:
+      context: ManagementService
+    environment:
+      - SERVER_URI=http://localhost:8090/
+      - DB_HANDLER_URI=http://db:9999/v1
+    networks:
+      - beverage-net
+    depends_on:
+      - db
+    ports:
+      - "8090:8090"
+
+  db:
+    build:
+      context: DBHandler
+    environment:
+      - SERVER_URI=http://localhost:9999/v1
+      - JAVA_OPTS='-Xmx100m'
+    networks:
+      - beverage-net
+    volumes:
+      - beverage-vol:/mnt/data
+volumes:
+  beverage-vol:
+
+networks:
+  beverage-net:
+    driver: bridge
